@@ -14,12 +14,10 @@ EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 class GraphTests(unittest.TestCase):
     """Локальный граф с общим потомком, циклом и отдельным узлом."""
 
-    def setUp(self):
-        self.repo = LocalRepository(EXAMPLES / "graph.json")
-
     def graph(self, root="A", substring=""):
         """Построить граф от указанного пакета."""
-        return build_graph(Package(root), self.repo.dependencies, substring)
+        repo = LocalRepository(EXAMPLES / "graph.json")
+        return build_graph(Package(root), repo.dependencies, substring)
 
     def test_bfs_keeps_back_edge(self):
         graph = self.graph()

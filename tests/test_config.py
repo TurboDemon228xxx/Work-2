@@ -22,22 +22,25 @@ VALID = {
 class ConfigTests(unittest.TestCase):
     """Проверки настроек без обращения к сети."""
 
-    def setUp(self):
+    def config_path(self):
+        """Создать отдельный каталог для файла конфигурации."""
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
-        self.path = Path(directory.name) / "config.json"
+        return Path(directory.name) / "config.json"
 
-    def load(self, **changes):
+    def load(self, path, **changes):
         """Записать параметры примера с заданными заменами."""
-        self.path.write_text(json.dumps(VALID | changes), encoding="utf-8")
-        return load_config(self.path)
+        path.write_text(json.dumps(VALID | changes), encoding="utf-8")
+        return load_config(path)
 
     def test_valid(self):
-        config = self.load()
+        path = self.config_path()
+        config = self.load(path)
         self.assertEqual(config.package, "requests")
-        self.assertEqual(config.graph_image, self.path.parent / "out/graph.png")
+        self.assertEqual(config.graph_image, path.parent / "out/graph.png")
 
     def test_each_invalid_parameter(self):
+        path = self.config_path()
         cases = {
             "package": "../requests",
             "repository": "file:///repo",
@@ -51,14 +54,29 @@ class ConfigTests(unittest.TestCase):
             with self.subTest(name=name), self.assertRaisesRegex(
                 ValueError, name
             ):
-                self.load(**{name: value})
+                self.load(path, **{name: value})
+
+    def test_remote_url_validation(self):
+        path = self.config_path()
+        config = self.load(path, repository="https://pypi.org/")
+        self.assertEqual(config.repository, "https://pypi.org")
+        for url in ("https://user@pypi.org", "https://pypi.org:wrong",
+                    "https://pypi.org/#fragment", "https://pypi.org?q=1",
+                    "https://pypi.org /"):
+            with self.subTest(url=url), self.assertRaisesRegex(
+                ValueError, "repository"
+            ):
+                self.load(path, repository=url)
 
     def test_missing_fixture(self):
+        path = self.config_path()
         with self.assertRaisesRegex(ValueError, "repository"):
-            self.load(test_mode=True, package="A", repository="absent.json")
+            self.load(path, test_mode=True, package="A", repository="absent")
 
     def test_local_path_relative_to_config(self):
-        graph = self.path.parent / "repo.json"
+        path = self.config_path()
+        graph = path.parent / "repo.json"
         graph.write_text("{}", encoding="utf-8")
-        config = self.load(test_mode=True, package="AA", repository=graph.name)
+        config = self.load(path, test_mode=True, package="AA",
+                           repository=graph.name)
         self.assertEqual(config.repository, graph)

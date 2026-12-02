@@ -98,15 +98,16 @@ def save_png(graph, path):
     """Сохранить PNG со всеми узлами и направленными рёбрами."""
     font = ImageFont.load_default(size=FONT_SIZE)
     boxes, size = layout(graph, font)
+    root = next(iter(graph))
     with Image.new("RGB", size, "#f5f8fc") as image:
         draw = ImageDraw.Draw(image)
         for node, children in graph.items():
             for child in children:
                 draw_edge(draw, boxes[node], boxes[child])
-        for index, (node, box) in enumerate(boxes.items()):
+        for node, box in boxes.items():
             x1, y1, x2, y2 = box
             center = ((x1 + x2) // 2, (y1 + y2) // 2)
-            fill = "#d7ebff" if index == 0 else "#ffffff"
+            fill = "#d7ebff" if node == root else "#ffffff"
             draw.rounded_rectangle(box, radius=8, fill=fill,
                                    outline="#39618b", width=2)
             draw.text(center, str(node), font=font, fill="#183153", anchor="mm")

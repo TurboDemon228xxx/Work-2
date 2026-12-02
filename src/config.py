@@ -49,13 +49,8 @@ def check_fields(data):
             raise ValueError(f"{name}: ожидается тип {field_type.__name__}")
 
 
-def repository_location(value, test_mode, base):
-    """Разрешить путь к тестовому графу или проверить URL API."""
-    if test_mode:
-        path = base / value
-        if not value or not path.is_file():
-            raise ValueError(f"repository: нет файла {path}")
-        return path
+def repository_url(value):
+    """Проверить URL API и удалить замыкающие косые черты."""
     try:
         url = urlsplit(value)
         url.port
@@ -71,6 +66,16 @@ def repository_location(value, test_mode, base):
     ):
         raise ValueError("repository: нужен URL http(s) без учётных данных")
     return value.rstrip("/")
+
+
+def repository_location(value, test_mode, base):
+    """Разрешить путь к тестовому графу или вернуть проверенный URL."""
+    if not test_mode:
+        return repository_url(value)
+    path = base / value
+    if not value or not path.is_file():
+        raise ValueError(f"repository: нет файла {path}")
+    return path
 
 
 def load_config(path):
